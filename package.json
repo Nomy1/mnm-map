@@ -1,0 +1,19 @@
+{
+  "name": "mnm-map",
+  "version": "1.0.0",
+  "description": "MNM Map — Client-side RPG journey cartography studio with live visual style switching, location notes, numbered waypoints, and self-contained seed keys.",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test tests/*.test.js"
+  },
+  "keywords": [
+    "rpg",
+    "map-maker",
+    "cartography",
+    "tabletop",
+    "journey-log",
+    "seed-key"
+  ],
+  "license": "MIT"
+}

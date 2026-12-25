@@ -1,0 +1,129 @@
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-serif: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+
+  --topbar-height: 58px;
+  --rail-width: 62px;
+  --sidepanel-width: 312px;
+
+  --transition-fast: 140ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  --transition-med: 240ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ==========================================================================
+   Theme 1 (Default): Fantasy Parchment & Ink
+   ========================================================================== */
+:root,
+[data-theme='parchment'] {
+  --font-map: var(--font-serif);
+  --font-display: var(--font-serif);
+
+  --canvas-bg: #efe3c6;
+  --canvas-vignette: radial-gradient(ellipse at center, rgba(255, 248, 228, 0.28) 42%, rgba(124, 86, 40, 0.22) 100%);
+  --canvas-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+
+  --surface-chrome: #f6eedc;
+  --surface-elevated: #fbf6ea;
+  --surface-subtle: #eadcc0;
+  --surface-hover: #e4d3b0;
+  --surface-active: #dcc69b;
+
+  --border-subtle: rgba(112, 82, 46, 0.22);
+  --border-strong: rgba(96, 68, 34, 0.42);
+
+  --text-primary: #2b1d12;
+  --text-secondary: #5c4632;
+  --text-muted: #7f684e;
+
+  --accent-primary: #9b2924;
+  --accent-primary-hover: #7f1e1a;
+  --accent-primary-fg: #fffaf2;
+
+  --accent-secondary: #a6741e;
+  --accent-focus: #b37820;
+  --compass-color: rgba(74, 49, 24, 0.42);
+
+  --shadow-sm: 0 2px 6px rgba(46, 28, 10, 0.1);
+  --shadow-md: 0 8px 24px rgba(42, 24, 8, 0.15);
+  --shadow-lg: 0 18px 44px rgba(36, 20, 6, 0.24);
+}
+
+/* ==========================================================================
+   Theme 2: Modern Vector
+   ========================================================================== */
+[data-theme='modern'] {
+  --font-map: var(--font-ui);
+  --font-display: var(--font-ui);
+
+  --canvas-bg: #f6f8fa;
+  --canvas-vignette: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.5) 55%, rgba(203, 213, 225, 0.24) 100%);
+  --canvas-grain: none;
+
+  --surface-chrome: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-subtle: #f1f5f9;
+  --surface-hover: #e7eef6;
+  --surface-active: #dbeafe;
+
+  --border-subtle: rgba(15, 23, 42, 0.11);
+  --border-strong: rgba(15, 23, 42, 0.24);
+
+  --text-primary: #141c2b;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent-primary: #1d4ed8;
+  --accent-primary-hover: #1e40af;
+  --accent-primary-fg: #ffffff;
+
+  --accent-secondary: #0f766e;
+  --accent-focus: #2563eb;
+  --compass-color: rgba(71, 85, 105, 0.25);
+
+  --shadow-sm: 0 1px 4px rgba(15, 23, 42, 0.08);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.11);
+  --shadow-lg: 0 20px 44px rgba(15, 23, 42, 0.18);
+}
+
+/* ==========================================================================
+   Theme 3: Tabletop Grid Paper
+   ========================================================================== */
+[data-theme='tabletop'] {
+  --font-map: var(--font-mono);
+  --font-display: var(--font-mono);
+
+  --canvas-bg: #e7f0f6;
+  --canvas-vignette: radial-gradient(ellipse at center, rgba(244, 249, 252, 0.35) 50%, rgba(120, 158, 186, 0.18) 100%);
+  --canvas-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+
+  --surface-chrome: #eff5f9;
+  --surface-elevated: #f7fafc;
+  --surface-subtle: #dce9f2;
+  --surface-hover: #cfe0ec;
+  --surface-active: #bfd7e8;
+
+  --border-subtle: rgba(25, 68, 106, 0.19);
+  --border-strong: rgba(21, 56, 88, 0.36);
+
+  --text-primary: #13293d;
+  --text-secondary: #34536e;
+  --text-muted: #58748d;
+
+  --accent-primary: #b52b2b;
+  --accent-primary-hover: #922020;
+  --accent-primary-fg: #ffffff;
+
+  --accent-secondary: #1d6fa5;
+  --accent-focus: #1d6fa5;
+  --compass-color: rgba(21, 56, 88, 0.35);
+
+  --shadow-sm: 0 2px 6px rgba(18, 46, 72, 0.09);
+  --shadow-md: 0 8px 22px rgba(18, 46, 72, 0.13);
+  --shadow-lg: 0 18px 40px rgba(14, 38, 60, 0.2);
+}
