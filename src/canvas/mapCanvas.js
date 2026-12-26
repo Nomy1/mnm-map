@@ -45,6 +45,8 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
   let draftElement = null;
   let inlineEditor = null;
   let currentSvg = null;
+  let pendingTextPoint = null;
+  let iconLabelInput = null;
 
   viewportEl.innerHTML = `
     <svg id="map-svg" class="map-svg" tabindex="0" aria-label="RPG Map Canvas"></svg>
@@ -57,7 +59,7 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
     const { map, ui } = store.getState();
     const raw = screenToWorld(clientX, clientY, rect, ui.viewport);
     if (allowSnap && ui.snapToGrid && map.grid !== 'none') {
-      return snapPoint(raw.x, raw.y, map.grid);
+      return snapPoint(raw.x, raw.y, map.grid, map.gridSize);
     }
     return { x: Math.round(raw.x * 10) / 10, y: Math.round(raw.y * 10) / 10 };
   }
@@ -74,9 +76,16 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
         <button id="btn-fit-map" class="hud-btn hud-btn-text" type="button" title="Fit entire map in view">Fit Map</button>
       </div>
       <div class="hud-group" role="group" aria-label="Grid and trail overlays">
-        <button id="btn-cycle-grid" class="hud-btn hud-btn-text ${map.grid !== 'none' ? 'is-active' : ''}" type="button" title="Cycle grid overlay (None / Square / Hex)">
-          Grid: ${map.grid === 'none' ? 'Off' : map.grid === 'square' ? 'Square' : 'Hex'}
+        <button id="btn-cycle-grid" class="hud-btn hud-btn-text ${map.grid !== 'none' ? 'is-active' : ''}" type="button" title="Toggle square grid overlay">
+          Grid: ${map.grid === 'none' ? 'Off' : 'Square'}
         </button>
+        ${
+          map.grid === 'square'
+            ? `<button id="btn-grid-smaller" class="hud-btn" type="button" title="Smaller grid squares" aria-label="Smaller grid squares">−</button>
+               <span class="hud-grid-size" title="Grid square size">${map.gridSize}px</span>
+               <button id="btn-grid-larger" class="hud-btn" type="button" title="Larger grid squares" aria-label="Larger grid squares">+</button>`
+            : ''
+        }
         <button id="btn-toggle-snap" class="hud-btn hud-btn-text ${ui.snapToGrid ? 'is-active' : ''}" type="button" title="Snap placements to grid" ${map.grid === 'none' ? 'disabled' : ''}>
           Snap
         </button>
@@ -93,9 +102,13 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
     });
     hudEl.querySelector('#btn-fit-map')?.addEventListener('click', () => fitToMap());
     hudEl.querySelector('#btn-cycle-grid')?.addEventListener('click', () => {
-      const order = ['none', 'square', 'hex'];
-      const next = order[(order.indexOf(map.grid) + 1) % order.length];
-      store.setMapMeta({ grid: next });
+      store.setMapMeta({ grid: map.grid === 'none' ? 'square' : 'none' });
+    });
+    hudEl.querySelector('#btn-grid-smaller')?.addEventListener('click', () => {
+      store.setMapMeta({ gridSize: map.gridSize - 8 });
+    });
+    hudEl.querySelector('#btn-grid-larger')?.addEventListener('click', () => {
+      store.setMapMeta({ gridSize: map.gridSize + 8 });
     });
     hudEl.querySelector('#btn-toggle-snap')?.addEventListener('click', () => {
       store.setUI({ snapToGrid: !ui.snapToGrid });
@@ -239,7 +252,7 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
             : style === 'modern'
               ? 'rgba(255, 255, 255, 0.88)'
               : 'rgba(235, 243, 248, 0.84)';
-        const labelSvg = el.label
+        const labelSvg = el.label && !isSelected
           ? `<text x="0" y="${half + 15}" text-anchor="middle" class="map-el-label icon-label" fill="${resolveColor('ink', style)}">${escapeHtml(el.label)}</text>`
           : '';
         const noteBadge = hasNote
@@ -367,9 +380,14 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
       `;
     } else if (el.type === 'icon') {
       const half = (el.size || 40) / 2;
+      const edge = half + 6;
       handles = `
-        <rect class="selection-box" x="${b.minX}" y="${b.minY}" width="${b.maxX - b.minX}" height="${b.maxY - b.minY}" rx="${4 * inv}" stroke-width="${strokeW}"/>
-        <circle class="handle handle-resize" data-handle="scale" cx="${el.x + half + 6}" cy="${el.y + half + 6}" r="${r}" stroke-width="${strokeW}"/>
+        <rect class="selection-box" x="${el.x - edge}" y="${el.y - edge}" width="${edge * 2}" height="${edge * 2}" rx="${4 * inv}" stroke-width="${strokeW}"/>
+        <g class="handle-corner" data-handle="scale" transform="translate(${el.x + edge}, ${el.y + edge}) scale(${inv})">
+          <title>Drag to resize</title>
+          <rect x="-9" y="-9" width="18" height="18" rx="4" stroke-width="1.5"/>
+          <path d="M-4 4L4 -4M0 -4H4V0M0 4H-4V0" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>
       `;
     } else {
       handles = `
@@ -378,6 +396,59 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
     }
 
     return `<g class="selection-overlay">${handles}</g>`;
+  }
+
+  // Editable name shown directly under the selected icon on the map.
+  function syncIconLabelEditor() {
+    const { ui, selectedElement } = store.getState();
+    const el = ui.tool === 'select' && selectedElement?.type === 'icon' ? selectedElement : null;
+
+    if (!el) {
+      if (iconLabelInput) {
+        iconLabelInput.remove();
+        iconLabelInput = null;
+      }
+      return;
+    }
+
+    if (!iconLabelInput) {
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.id = 'icon-label-input';
+      input.className = 'icon-label-input';
+      input.maxLength = 80;
+      input.placeholder = 'Name this icon…';
+      input.setAttribute('aria-label', 'Icon name');
+      let snapshotted = false;
+      input.addEventListener('focus', () => {
+        snapshotted = false;
+      });
+      input.addEventListener('input', () => {
+        if (!snapshotted) {
+          store.snapshotForDrag(); // one undo step per editing session
+          snapshotted = true;
+        }
+        store.updateElement(input.dataset.elId, { label: input.value }, false);
+      });
+      input.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter' || e.key === 'Escape') input.blur();
+      });
+      viewportEl.appendChild(input);
+      iconLabelInput = input;
+    }
+
+    const rect = viewportEl.getBoundingClientRect();
+    const pos = worldToScreen(el.x, el.y, rect, ui.viewport);
+    const half = (el.size || 40) / 2;
+    iconLabelInput.style.left = `${pos.x}px`;
+    iconLabelInput.style.top = `${pos.y + (half + 6) * ui.viewport.zoom + 6}px`;
+
+    const sameElement = iconLabelInput.dataset.elId === el.id;
+    iconLabelInput.dataset.elId = el.id;
+    if (!sameElement || document.activeElement !== iconLabelInput) {
+      iconLabelInput.value = el.label || '';
+    }
   }
 
   function render() {
@@ -398,11 +469,7 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
     viewportEl.classList.toggle('is-panning', interaction?.mode === 'pan');
 
     const gridFill =
-      map.grid === 'square'
-        ? 'url(#grid-square-major)'
-        : map.grid === 'hex'
-          ? 'url(#grid-hex)'
-          : '';
+      map.grid === 'square' ? 'url(#grid-square-major)' : '';
 
     const pad = Math.max(viewW, viewH) * 0.5;
     const gridRect = gridFill
@@ -420,7 +487,7 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
         : '';
 
     currentSvg.innerHTML = `
-      ${buildSvgDefs(map.style)}
+      ${buildSvgDefs(map.style, map.gridSize)}
       ${gridRect}
       ${trailMarkup}
       <g class="elements-layer">${elementsMarkup}</g>
@@ -429,10 +496,11 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
     `;
 
     renderHud();
+    syncIconLabelEditor();
   }
 
   function showInlineTextInput(worldPt, initialValue = '', existingId = null) {
-    closeInlineTextInput(false);
+    closeInlineTextInput();
     const rect = viewportEl.getBoundingClientRect();
     const { ui } = store.getState();
     const screenPt = worldToScreen(worldPt.x, worldPt.y, rect, ui.viewport);
@@ -440,19 +508,29 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'inline-canvas-input';
+    input.id = 'inline-text-input';
     input.value = initialValue;
+    input.maxLength = 200;
     input.placeholder = 'Type map label…';
-    input.style.left = `${Math.max(16, Math.min(rect.width - 210, screenPt.x - 95))}px`;
+    input.setAttribute('aria-label', 'Map text label');
+    input.style.left = `${Math.max(16, Math.min(rect.width - 216, screenPt.x - 100))}px`;
     input.style.top = `${Math.max(16, Math.min(rect.height - 44, screenPt.y - 18))}px`;
 
     viewportEl.appendChild(input);
+    inlineEditor = input;
     input.focus();
     input.select();
 
-    const commit = () => {
+    // Commit/cancel exactly once. Removing the input fires "blur", which would
+    // otherwise run the commit a second time (duplicating the label or
+    // committing text after Escape).
+    let finished = false;
+    const finish = (shouldCommit) => {
+      if (finished) return;
+      finished = true;
       const text = input.value.trim();
-      closeInlineTextInput(false);
-      if (!text) return;
+      closeInlineTextInput();
+      if (!shouldCommit || !text) return;
       if (existingId) {
         store.updateElement(existingId, { text });
       } else {
@@ -472,11 +550,10 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
 
     input.addEventListener('keydown', (e) => {
       e.stopPropagation();
-      if (e.key === 'Enter') commit();
-      if (e.key === 'Escape') closeInlineTextInput(false);
+      if (e.key === 'Enter') finish(true);
+      if (e.key === 'Escape') finish(false);
     });
-    input.addEventListener('blur', commit);
-    inlineEditor = input;
+    input.addEventListener('blur', () => finish(true));
   }
 
   function closeInlineTextInput() {
@@ -621,11 +698,15 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
     }
 
     if (ui.tool === 'text') {
-      showInlineTextInput(pt, '', null);
+      // Opening the editor right now would lose: the browser moves focus to the
+      // SVG after this pointerdown handler, blurring the new input (which then
+      // commits an empty label and closes). Open it on pointerup instead.
+      e.preventDefault();
+      pendingTextPoint = pt;
       return;
     }
 
-    if (ui.tool === 'line' || ui.tool === 'curve' || ui.tool === 'shape' || ui.tool === 'path') {
+    if (ui.tool === 'line' || ui.tool === 'curve' || ui.tool === 'rect' || ui.tool === 'ellipse' || ui.tool === 'path') {
       e.preventDefault();
       currentSvg.setPointerCapture(e.pointerId);
       interaction = {
@@ -675,10 +756,10 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
           label: '',
           note: '',
         };
-      } else if (ui.tool === 'shape') {
+      } else if (ui.tool === 'rect' || ui.tool === 'ellipse') {
         draftElement = {
           type: 'shape',
-          shape: ui.activeShape,
+          shape: ui.tool,
           x: pt.x,
           y: pt.y,
           w: 1,
@@ -724,7 +805,7 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
       }
 
       const o = interaction.origin;
-      const snap = (x, y) => (ui.snapToGrid && map.grid !== 'none' ? snapPoint(x, y, map.grid) : { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
+      const snap = (x, y) => (ui.snapToGrid && map.grid !== 'none' ? snapPoint(x, y, map.grid, map.gridSize) : { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
 
       if ('x' in o && 'y' in o) {
         const s = snap(o.x + dx, o.y + dy);
@@ -793,8 +874,9 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
         const nh = Math.max(16, Math.abs(y2 - y1));
         store.updateElement(interaction.elId, { x: nx, y: ny, w: nw, h: nh }, false);
       } else if (o.type === 'icon' && h === 'scale') {
+        // The handle sits on the selection box corner, (half + 6) from the center on both axes.
         const dist = Math.hypot(pt.x - o.x, pt.y - o.y);
-        const nextSize = Math.round(Math.min(92, Math.max(22, dist * 1.35)));
+        const nextSize = Math.round(Math.min(92, Math.max(22, 2 * (dist / Math.SQRT2 - 6))));
         store.updateElement(interaction.elId, { size: nextSize }, false);
       }
       return;
@@ -820,17 +902,33 @@ export function createMapCanvas({ viewportEl, hudEl, tooltipEl, store, onRequest
           interaction.points.push([pt.x, pt.y]);
           draftElement.points = interaction.points;
         }
-      } else if (interaction.tool === 'shape') {
-        draftElement.x = Math.min(interaction.start.x, pt.x);
-        draftElement.y = Math.min(interaction.start.y, pt.y);
-        draftElement.w = Math.max(4, Math.abs(pt.x - interaction.start.x));
-        draftElement.h = Math.max(4, Math.abs(pt.y - interaction.start.y));
+      } else if (interaction.tool === 'rect' || interaction.tool === 'ellipse') {
+        const dx = pt.x - interaction.start.x;
+        const dy = pt.y - interaction.start.y;
+        let w = Math.abs(dx);
+        let h = Math.abs(dy);
+        if (e.ctrlKey || e.shiftKey) {
+          // Holding Ctrl (or Shift) constrains to a square / circle.
+          w = h = Math.max(w, h);
+        }
+        draftElement.x = dx < 0 ? interaction.start.x - w : interaction.start.x;
+        draftElement.y = dy < 0 ? interaction.start.y - h : interaction.start.y;
+        draftElement.w = Math.max(4, w);
+        draftElement.h = Math.max(4, h);
       }
       render();
     }
   });
 
   function finishInteraction(e) {
+    if (pendingTextPoint) {
+      const pt = pendingTextPoint;
+      pendingTextPoint = null;
+      if (e && e.type === 'pointerup') {
+        setTimeout(() => showInlineTextInput(pt, '', null), 0);
+      }
+      return;
+    }
     if (!interaction) return;
     if (e && currentSvg.hasPointerCapture?.(e.pointerId)) {
       currentSvg.releasePointerCapture(e.pointerId);

@@ -20,13 +20,10 @@ test('screenToWorld and worldToScreen are exact inverses', () => {
   assert.ok(Math.abs(screen.y - (320 - rect.top)) < 1e-6);
 });
 
-test('snapPoint snaps cleanly to square and hex grids', () => {
-  const sq = snapPoint(52, -41, 'square', 48);
-  assert.deepEqual(sq, { x: 48, y: -48 });
-
-  const hex = snapPoint(10, 8, 'hex', 48);
-  assert.equal(typeof hex.x, 'number');
-  assert.equal(typeof hex.y, 'number');
+test('snapPoint snaps to the square grid at any square size', () => {
+  assert.deepEqual(snapPoint(52, -41, 'square', 48), { x: 48, y: -48 });
+  assert.deepEqual(snapPoint(52, -41, 'square', 20), { x: 60, y: -40 });
+  assert.deepEqual(snapPoint(10.44, 8.06, 'none', 48), { x: 10.4, y: 8.1 });
 });
 
 test('simplifyPath reduces collinear points while preserving corners', () => {

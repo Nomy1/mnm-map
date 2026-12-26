@@ -1,5 +1,5 @@
 import { packUtf8, unpackUtf8 } from './compression.js';
-import { normalizeMapData, createId } from '../state/mapSchema.js';
+import { normalizeMapData, createId, DEFAULT_GRID_SIZE } from '../state/mapSchema.js';
 
 export const SEED_PREFIX = 'MNM1-';
 
@@ -110,7 +110,7 @@ function expandElement(o, idx) {
       return {
         id,
         type: 'icon',
-        icon: o.k || 'village',
+        icon: o.k || 'tavern',
         x: o.x ?? 0,
         y: o.y ?? 0,
         size: o.z ?? 40,
@@ -233,6 +233,7 @@ export function encodeMapSeed(mapData) {
   if (clean.subtitle) compact.u = clean.subtitle;
   if (clean.style !== 'parchment') compact.s = STYLE_TO_CODE[clean.style] ?? 0;
   if (clean.grid !== 'none') compact.g = GRID_TO_CODE[clean.grid] ?? 0;
+  if (clean.gridSize !== DEFAULT_GRID_SIZE) compact.z = clean.gridSize;
   if (!clean.showTrail) compact.r = 0;
 
   const json = JSON.stringify(compact);
@@ -283,6 +284,7 @@ export function decodeMapSeed(input) {
     subtitle: parsed.u || '',
     style: CODE_TO_STYLE[parsed.s ?? 0] || 'parchment',
     grid: CODE_TO_GRID[parsed.g ?? 0] || 'none',
+    gridSize: parsed.z ?? DEFAULT_GRID_SIZE,
     showTrail: parsed.r !== 0,
     elements: parsed.e.map(expandElement).filter(Boolean),
   });

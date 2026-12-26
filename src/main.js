@@ -138,7 +138,8 @@ function bootstrap() {
       l: 'line',
       c: 'curve',
       p: 'path',
-      s: 'shape',
+      r: 'rect',
+      e: 'ellipse',
     };
 
     const tool = shortcuts[e.key.toLowerCase()];

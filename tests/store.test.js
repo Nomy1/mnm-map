@@ -39,7 +39,7 @@ test('store supports element CRUD, undo/redo, and waypoint numbering', () => {
 
 test('switching visual style updates theme live without altering map elements', () => {
   const store = createMapStore(createBlankMap('parchment'));
-  store.addElement({ type: 'icon', icon: 'castle', x: 0, y: 0, size: 44, color: 'ink', label: 'Keep' });
+  store.addElement({ type: 'icon', icon: 'tower', x: 0, y: 0, size: 44, color: 'ink', label: 'Keep' });
 
   store.setStyle('modern');
   assert.equal(store.getState().map.style, 'modern');
@@ -53,4 +53,14 @@ test('switching visual style updates theme live without altering map elements', 
   store.setStyle('parchment');
   assert.equal(store.getState().map.style, 'parchment');
   assert.equal(store.getState().map.grid, 'none');
+});
+
+test('grid size is clamped to a sensible range', () => {
+  const store = createMapStore(createBlankMap('parchment'));
+  store.setMapMeta({ grid: 'square', gridSize: 4 });
+  assert.equal(store.getState().map.gridSize, 16);
+  store.setMapMeta({ gridSize: 5000 });
+  assert.equal(store.getState().map.gridSize, 200);
+  store.setMapMeta({ gridSize: 64 });
+  assert.equal(store.getState().map.gridSize, 64);
 });

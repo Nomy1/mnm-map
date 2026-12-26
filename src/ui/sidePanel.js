@@ -1,5 +1,12 @@
-import { MAP_STYLES, PALETTE_KEYS, PALETTE_LABELS, resolveColor } from '../state/mapSchema.js';
-import { RPG_ICONS, getRpgIcon } from '../icons/rpgIcons.js';
+import {
+  MAP_STYLES,
+  PALETTE_KEYS,
+  PALETTE_LABELS,
+  MIN_GRID_SIZE,
+  MAX_GRID_SIZE,
+  resolveColor,
+} from '../state/mapSchema.js';
+import { ICON_CATEGORIES, RPG_ICONS, getRpgIcon } from '../icons/rpgIcons.js';
 
 function esc(str) {
   return String(str || '')
@@ -66,9 +73,16 @@ export function createSidePanel({ rootEl, store, onFocusElement }) {
             <select id="insp-grid-mode">
               <option value="none" ${map.grid === 'none' ? 'selected' : ''}>None</option>
               <option value="square" ${map.grid === 'square' ? 'selected' : ''}>Square Grid</option>
-              <option value="hex" ${map.grid === 'hex' ? 'selected' : ''}>Hex Grid</option>
             </select>
           </div>
+          ${
+            map.grid === 'square'
+              ? `<div class="field">
+                  <label for="insp-grid-size">Grid Square Size (px)</label>
+                  <input id="insp-grid-size" type="number" min="${MIN_GRID_SIZE}" max="${MAX_GRID_SIZE}" step="4" value="${map.gridSize}" />
+                </div>`
+              : ''
+          }
           <div class="action-row">
             <button id="insp-toggle-trail" type="button" class="panel-btn">
               Journey Trail: ${map.showTrail ? 'On' : 'Off'}
@@ -99,29 +113,21 @@ export function createSidePanel({ rootEl, store, onFocusElement }) {
     let specificFields = '';
 
     if (selected.type === 'icon') {
+      const groups = ICON_CATEGORIES.map((cat) => {
+        const opts = RPG_ICONS.filter((ic) => ic.category === cat.id)
+          .map(
+            (ic) =>
+              `<option value="${ic.id}" ${ic.id === selected.icon ? 'selected' : ''}>${esc(ic.sub ? `${ic.sub} · ${ic.name}` : ic.name)}</option>`
+          )
+          .join('');
+        return `<optgroup label="${esc(cat.label)}">${opts}</optgroup>`;
+      }).join('');
       specificFields = `
         <div class="field">
           <label for="el-icon-select">Icon Symbol</label>
-          <select id="el-icon-select">
-            ${RPG_ICONS.map(
-              (ic) => `<option value="${ic.id}" ${ic.id === selected.icon ? 'selected' : ''}>${esc(ic.name)}</option>`
-            ).join('')}
-          </select>
+          <select id="el-icon-select">${groups}</select>
         </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="el-label">Location Name</label>
-            <input id="el-label" type="text" maxlength="80" value="${esc(selected.label)}" placeholder="e.g. Oakhaven" />
-          </div>
-          <div class="field">
-            <label for="el-session">Session Tag</label>
-            <input id="el-session" type="text" maxlength="40" value="${esc(selected.session)}" placeholder="Session 1" />
-          </div>
-        </div>
-        <div class="field">
-          <label for="el-size">Icon Size (${Math.round(selected.size)}px)</label>
-          <input id="el-size" type="range" min="24" max="84" step="2" value="${selected.size}" />
-        </div>
+        <p class="empty-hint">Type the icon's name in the box under it on the map. Drag the corner handle to resize it.</p>
       `;
     } else if (selected.type === 'waypoint') {
       specificFields = `
@@ -206,8 +212,8 @@ export function createSidePanel({ rootEl, store, onFocusElement }) {
             <select id="el-shape-kind">
               <option value="rect" ${selected.shape === 'rect' ? 'selected' : ''}>Rectangle</option>
               <option value="ellipse" ${selected.shape === 'ellipse' ? 'selected' : ''}>Ellipse</option>
-              <option value="diamond" ${selected.shape === 'diamond' ? 'selected' : ''}>Diamond</option>
-              <option value="hex" ${selected.shape === 'hex' ? 'selected' : ''}>Hexagon</option>
+              ${selected.shape === 'diamond' ? '<option value="diamond" selected>Diamond</option>' : ''}
+              ${selected.shape === 'hex' ? '<option value="hex" selected>Hexagon</option>' : ''}
             </select>
           </div>
           <div class="field">
@@ -444,6 +450,9 @@ export function createSidePanel({ rootEl, store, onFocusElement }) {
       });
       rootEl.querySelector('#insp-grid-mode')?.addEventListener('change', (e) => {
         store.setMapMeta({ grid: e.target.value });
+      });
+      rootEl.querySelector('#insp-grid-size')?.addEventListener('change', (e) => {
+        store.setMapMeta({ gridSize: e.target.value });
       });
       rootEl.querySelector('#insp-toggle-trail')?.addEventListener('click', () => {
         store.setMapMeta({ showTrail: !map.showTrail });
