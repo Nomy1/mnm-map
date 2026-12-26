@@ -19,7 +19,16 @@ export const MAP_STYLES = Object.freeze({
   },
 });
 
-export const GRID_MODES = ['none', 'square', 'hex'];
+export const GRID_MODES = ['none', 'square'];
+export const DEFAULT_GRID_SIZE = 48;
+export const MIN_GRID_SIZE = 16;
+export const MAX_GRID_SIZE = 200;
+
+export function clampGridSize(v) {
+  const n = Math.round(Number(v));
+  if (!Number.isFinite(n)) return DEFAULT_GRID_SIZE;
+  return Math.min(MAX_GRID_SIZE, Math.max(MIN_GRID_SIZE, n));
+}
 
 export const PALETTE_KEYS = ['ink', 'crimson', 'water', 'forest', 'gold', 'earth', 'slate'];
 
@@ -82,6 +91,7 @@ export function createBlankMap(style = 'parchment') {
     subtitle: 'Campaign Notes',
     style: MAP_STYLES[style] ? style : 'parchment',
     grid: style === 'tabletop' ? 'square' : 'none',
+    gridSize: DEFAULT_GRID_SIZE,
     showTrail: true,
     elements: [],
   };
@@ -93,6 +103,7 @@ export function createSampleMap() {
     subtitle: 'Party Journey · Sessions 1–4',
     style: 'parchment',
     grid: 'none',
+    gridSize: DEFAULT_GRID_SIZE,
     showTrail: true,
     elements: [
       {
@@ -145,19 +156,19 @@ export function createSampleMap() {
       {
         id: 'el_mtn1',
         type: 'icon',
-        icon: 'mountain',
+        icon: 'tower',
         x: 110,
         y: -155,
         size: 52,
         color: 'slate',
-        label: 'Frostfang Peaks',
-        note: 'Impassable in winter without dwarven pitons.',
+        label: 'Frostfang Watch',
+        note: 'Mountain watchtower. Impassable in winter without dwarven pitons.',
         session: '',
       },
       {
         id: 'el_mtn2',
         type: 'icon',
-        icon: 'mountain',
+        icon: 'camp',
         x: 205,
         y: -180,
         size: 46,
@@ -169,7 +180,7 @@ export function createSampleMap() {
       {
         id: 'el_for1',
         type: 'icon',
-        icon: 'forest',
+        icon: 'wood',
         x: -115,
         y: -65,
         size: 46,
@@ -181,7 +192,7 @@ export function createSampleMap() {
       {
         id: 'el_for2',
         type: 'icon',
-        icon: 'forest',
+        icon: 'wood',
         x: -45,
         y: -95,
         size: 40,
@@ -193,7 +204,7 @@ export function createSampleMap() {
       {
         id: 'el_town',
         type: 'icon',
-        icon: 'village',
+        icon: 'tavern',
         x: -285,
         y: 110,
         size: 46,
@@ -205,12 +216,12 @@ export function createSampleMap() {
       {
         id: 'el_bridge',
         type: 'icon',
-        icon: 'bridge',
+        icon: 'locked-door',
         x: 245,
         y: 155,
         size: 40,
         color: 'earth',
-        label: 'Toll Bridge',
+        label: 'Toll Gate',
         note: 'Bandits demanded 40 silver; we parleyed with their captain, Vex, instead of fighting.',
         session: 'Session 2',
       },
@@ -315,7 +326,8 @@ export function normalizeMapData(raw) {
   }
 
   const style = MAP_STYLES[raw.style] ? raw.style : 'parchment';
-  const grid = GRID_MODES.includes(raw.grid) ? raw.grid : 'none';
+  // Hex grids were removed; old maps that used one fall back to the square grid.
+  const grid = raw.grid === 'hex' ? 'square' : GRID_MODES.includes(raw.grid) ? raw.grid : 'none';
   const elements = Array.isArray(raw.elements) ? raw.elements.map(normalizeElement).filter(Boolean) : [];
 
   return {
@@ -323,6 +335,7 @@ export function normalizeMapData(raw) {
     subtitle: typeof raw.subtitle === 'string' ? raw.subtitle.slice(0, 120) : '',
     style,
     grid,
+    gridSize: clampGridSize(raw.gridSize ?? DEFAULT_GRID_SIZE),
     showTrail: raw.showTrail !== false,
     elements,
   };
@@ -347,7 +360,7 @@ function normalizeElement(el) {
       return {
         id,
         type: 'icon',
-        icon: str(el.icon, 40) || 'village',
+        icon: str(el.icon, 40) || 'tavern',
         x: num(el.x),
         y: num(el.y),
         size: Math.min(96, Math.max(20, num(el.size, 40))),

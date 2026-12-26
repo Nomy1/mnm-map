@@ -61,16 +61,54 @@ const TOOLS = [
     svg: '<path d="M4 17c3-7 5-9 8-4s5 2 8-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   },
   {
-    id: 'shape',
-    label: 'Shape',
-    key: 'S',
-    title: 'Draw rectangle, ellipse, diamond, or hex region (S)',
-    svg: '<rect x="4" y="5" width="11" height="10" rx="2" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8"/><circle cx="15.5" cy="15.5" r="4.5" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8"/>',
+    id: 'rect',
+    label: 'Rectangle',
+    key: 'R',
+    title: 'Draw a rectangle — hold Ctrl for a perfect square (R)',
+    svg: '<rect x="4" y="6" width="16" height="12" rx="2" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8"/>',
+  },
+  {
+    id: 'ellipse',
+    label: 'Ellipse',
+    key: 'E',
+    title: 'Draw an ellipse — hold Ctrl for a perfect circle (E)',
+    svg: '<ellipse cx="12" cy="12" rx="9" ry="6.5" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8"/>',
   },
 ];
 
+function renderIconTile(ic, activeIcon, color) {
+  return `
+    <button type="button" class="icon-tile ${activeIcon === ic.id ? 'is-active' : ''}" data-pick-icon="${ic.id}" style="color: ${color}">
+      <svg viewBox="0 0 32 32" aria-hidden="true">${ic.svg}</svg>
+      <span>${ic.name}</span>
+    </button>
+  `;
+}
+
+// Groups icons under their sub-category heading (e.g. Harvesting → Mining).
+function renderIconGroups(icons, activeIcon, color) {
+  const groups = [];
+  for (const ic of icons) {
+    const key = ic.sub || '';
+    let g = groups.find((x) => x.key === key);
+    if (!g) {
+      g = { key, icons: [] };
+      groups.push(g);
+    }
+    g.icons.push(ic);
+  }
+  return groups
+    .map(
+      (g) => `
+      ${g.key ? `<h3 class="icon-sub-heading">${g.key}</h3>` : ''}
+      <div class="icon-grid">${g.icons.map((ic) => renderIconTile(ic, activeIcon, color)).join('')}</div>
+    `
+    )
+    .join('');
+}
+
 export function createToolRail({ railEl, optionsEl, store }) {
-  let iconCategory = 'settlements';
+  let iconCategory = 'terrain';
   let pickerOpen = false;
 
   function renderRail() {
@@ -243,23 +281,8 @@ export function createToolRail({ railEl, optionsEl, store }) {
           </div>
         `;
       }
-    } else if (ui.tool === 'shape') {
+    } else if (ui.tool === 'rect' || ui.tool === 'ellipse') {
       html += `
-        <span class="opt-sep"></span>
-        <div class="opt-group">
-          <span class="opt-label">Shape</span>
-          ${[
-            ['rect', 'Rect'],
-            ['ellipse', 'Ellipse'],
-            ['diamond', 'Diamond'],
-            ['hex', 'Hex'],
-          ]
-            .map(
-              ([s, lbl]) =>
-                `<button type="button" class="chip-btn ${ui.activeShape === s ? 'is-active' : ''}" data-shape="${s}">${lbl}</button>`
-            )
-            .join('')}
-        </div>
         <span class="opt-sep"></span>
         <div class="opt-group">
           <span class="opt-label">Fill</span>
@@ -274,6 +297,8 @@ export function createToolRail({ railEl, optionsEl, store }) {
             )
             .join('')}
         </div>
+        <span class="opt-sep"></span>
+        <span class="opt-hint">Hold <kbd>Ctrl</kbd> for ${ui.tool === 'rect' ? 'a square' : 'a circle'}</span>
       `;
     }
 
@@ -301,9 +326,6 @@ export function createToolRail({ railEl, optionsEl, store }) {
     optionsEl.querySelectorAll('[data-arrow]').forEach((btn) => {
       btn.addEventListener('click', () => store.setUI({ activeArrow: btn.getAttribute('data-arrow') }));
     });
-    optionsEl.querySelectorAll('[data-shape]').forEach((btn) => {
-      btn.addEventListener('click', () => store.setUI({ activeShape: btn.getAttribute('data-shape') }));
-    });
     optionsEl.querySelectorAll('[data-fill]').forEach((btn) => {
       btn.addEventListener('click', () => store.setUI({ activeFill: btn.getAttribute('data-fill') }));
     });
@@ -330,17 +352,8 @@ export function createToolRail({ railEl, optionsEl, store }) {
           `
           ).join('')}
         </div>
-        <div class="icon-grid">
-          ${filteredIcons
-            .map(
-              (ic) => `
-            <button type="button" class="icon-tile ${ui.activeIcon === ic.id ? 'is-active' : ''}" data-pick-icon="${ic.id}" style="color: ${swatchColor}">
-              <svg viewBox="0 0 32 32" aria-hidden="true">${ic.svg}</svg>
-              <span>${ic.name}</span>
-            </button>
-          `
-            )
-            .join('')}
+        <div class="icon-grid-scroll">
+          ${renderIconGroups(filteredIcons, ui.activeIcon, swatchColor)}
         </div>
       `;
 

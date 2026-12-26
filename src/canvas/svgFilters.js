@@ -1,7 +1,7 @@
 import { PALETTE_KEYS, resolveColor } from '../state/mapSchema.js';
 import { GRID_SIZE } from './geometry.js';
 
-export function buildSvgDefs(style = 'parchment') {
+export function buildSvgDefs(style = 'parchment', gridSize = GRID_SIZE) {
   const gridStroke =
     style === 'tabletop'
       ? 'rgba(54, 108, 156, 0.28)'
@@ -15,19 +15,6 @@ export function buildSvgDefs(style = 'parchment') {
       : style === 'parchment'
         ? 'rgba(92, 62, 32, 0.24)'
         : 'rgba(71, 85, 105, 0.24)';
-
-  const hexR = GRID_SIZE * 0.65;
-  const hexW = Math.sqrt(3) * hexR;
-  const hexH = hexR * 3;
-  const hw = hexW / 2;
-
-  // Pointy-top hex tessellation tile
-  const hexPath = [
-    `M ${hw} 0 L ${hexW} ${hexR * 0.5} L ${hexW} ${hexR * 1.5} L ${hw} ${hexR * 2} L 0 ${hexR * 1.5} L 0 ${hexR * 0.5} Z`,
-    `M ${hw} ${hexR * 2} L ${hw} ${hexH}`,
-    `M 0 ${hexR * 1.5} L 0 ${hexH}`,
-    `M ${hexW} ${hexR * 1.5} L ${hexW} ${hexH}`,
-  ].join(' ');
 
   const arrowMarkers = PALETTE_KEYS.map((key) => {
     const color = resolveColor(key, style);
@@ -49,17 +36,13 @@ export function buildSvgDefs(style = 'parchment') {
         <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="rgba(20, 14, 8, 0.26)"/>
       </filter>
 
-      <pattern id="grid-square" width="${GRID_SIZE}" height="${GRID_SIZE}" patternUnits="userSpaceOnUse">
-        <path d="M ${GRID_SIZE} 0 L 0 0 0 ${GRID_SIZE}" fill="none" stroke="${gridStroke}" stroke-width="1"/>
+      <pattern id="grid-square" width="${gridSize}" height="${gridSize}" patternUnits="userSpaceOnUse">
+        <path d="M ${gridSize} 0 L 0 0 0 ${gridSize}" fill="none" stroke="${gridStroke}" stroke-width="1"/>
       </pattern>
 
-      <pattern id="grid-square-major" width="${GRID_SIZE * 4}" height="${GRID_SIZE * 4}" patternUnits="userSpaceOnUse">
-        <rect width="${GRID_SIZE * 4}" height="${GRID_SIZE * 4}" fill="url(#grid-square)"/>
-        <path d="M ${GRID_SIZE * 4} 0 L 0 0 0 ${GRID_SIZE * 4}" fill="none" stroke="${gridMajorStroke}" stroke-width="1.2"/>
-      </pattern>
-
-      <pattern id="grid-hex" width="${hexW.toFixed(2)}" height="${hexH.toFixed(2)}" patternUnits="userSpaceOnUse">
-        <path d="${hexPath}" fill="none" stroke="${gridStroke}" stroke-width="1.05"/>
+      <pattern id="grid-square-major" width="${gridSize * 4}" height="${gridSize * 4}" patternUnits="userSpaceOnUse">
+        <rect width="${gridSize * 4}" height="${gridSize * 4}" fill="url(#grid-square)"/>
+        <path d="M ${gridSize * 4} 0 L 0 0 0 ${gridSize * 4}" fill="none" stroke="${gridMajorStroke}" stroke-width="1.2"/>
       </pattern>
 
       ${arrowMarkers}

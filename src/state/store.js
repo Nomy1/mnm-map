@@ -1,4 +1,4 @@
-import { createBlankMap, createId, MAP_STYLES, GRID_MODES } from './mapSchema.js';
+import { createBlankMap, createId, MAP_STYLES, GRID_MODES, clampGridSize } from './mapSchema.js';
 
 const MAX_HISTORY = 80;
 
@@ -12,9 +12,9 @@ export function createMapStore(initialMap) {
   let redoStack = [];
 
   const ui = {
-    tool: 'select', // select | pan | icon | waypoint | text | line | curve | path | shape
+    tool: 'select', // select | pan | icon | waypoint | text | line | curve | path | rect | ellipse
     selectedId: null,
-    activeIcon: 'village',
+    activeIcon: 'tavern',
     activeShape: 'rect',
     activeColor: 'ink',
     activeStrokeWidth: 2.5,
@@ -95,6 +95,7 @@ export function createMapStore(initialMap) {
     if (patch.style && !MAP_STYLES[patch.style]) return;
     if (patch.grid && !GRID_MODES.includes(patch.grid)) return;
     if (patch.grid) autoGridFromTabletop = false;
+    if ('gridSize' in patch) patch = { ...patch, gridSize: clampGridSize(patch.gridSize) };
     if (recordUndo) pushUndo();
     map = { ...map, ...patch };
     notify('map');

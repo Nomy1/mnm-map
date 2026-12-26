@@ -23,32 +23,6 @@ export function snapPoint(x, y, gridMode, gridSize = GRID_SIZE) {
       y: Math.round(y / gridSize) * gridSize,
     };
   }
-  if (gridMode === 'hex') {
-    // Pointy-top axial rounding
-    const rSize = gridSize * 0.65;
-    const q = ((Math.sqrt(3) / 3) * x - (1 / 3) * y) / rSize;
-    const r = ((2 / 3) * y) / rSize;
-    const s = -q - r;
-
-    let rq = Math.round(q);
-    let rr = Math.round(r);
-    let rs = Math.round(s);
-
-    const dq = Math.abs(rq - q);
-    const dr = Math.abs(rr - r);
-    const ds = Math.abs(rs - s);
-
-    if (dq > dr && dq > ds) {
-      rq = -rr - rs;
-    } else if (dr > ds) {
-      rr = -rq - rs;
-    }
-
-    return {
-      x: Math.round(rSize * Math.sqrt(3) * (rq + rr / 2) * 10) / 10,
-      y: Math.round(rSize * (3 / 2) * rr * 10) / 10,
-    };
-  }
   return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 };
 }
 

@@ -1263,3 +1263,102 @@ button:disabled {
     display: none;
   }
 }
+
+/* ==========================================================================
+   Icon resize corner, on-map icon name editor, picker sub-categories
+   ========================================================================== */
+.handle-corner {
+  cursor: nwse-resize;
+}
+
+.handle-corner rect {
+  fill: var(--accent-primary);
+  stroke: var(--surface-elevated);
+}
+
+.handle-corner path {
+  stroke: var(--accent-primary-fg);
+}
+
+.handle-corner:hover rect {
+  fill: var(--accent-primary-hover);
+}
+
+.icon-label-input {
+  position: absolute;
+  z-index: 24;
+  width: 168px;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--accent-focus);
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+  font-family: var(--font-map);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+  outline: none;
+}
+
+.icon-label-input::placeholder {
+  color: var(--text-muted);
+  font-weight: 500;
+  font-style: italic;
+}
+
+.icon-label-input:focus {
+  box-shadow: 0 0 0 3px rgba(179, 120, 32, 0.25), var(--shadow-sm);
+}
+
+.hud-grid-size {
+  min-width: 42px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.opt-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.opt-hint kbd {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+}
+
+.icon-picker-panel {
+  width: 460px;
+}
+
+.icon-grid-scroll {
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.icon-grid-scroll .icon-grid {
+  max-height: none;
+  overflow: visible;
+}
+
+.icon-sub-heading {
+  margin: 10px 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.icon-sub-heading:first-child {
+  margin-top: 0;
+}

@@ -98,3 +98,25 @@ test('decodeMapSeed rejects malformed or wrong-prefix seeds cleanly', () => {
   assert.throws(() => decodeMapSeed('BADPREFIX-12345'), /MNM1-/i);
   assert.throws(() => decodeMapSeed('MNM1-!!!not-base64!!!'), /invalid/i);
 });
+
+test('grid size round-trips through a seed key and old hex grids become square', () => {
+  const map = createBlankMap('parchment');
+  map.grid = 'square';
+  map.gridSize = 72;
+  const restored = decodeMapSeed(encodeMapSeed(map));
+  assert.equal(restored.grid, 'square');
+  assert.equal(restored.gridSize, 72);
+
+  const legacy = createBlankMap('parchment');
+  legacy.grid = 'hex';
+  assert.equal(decodeMapSeed(encodeMapSeed(legacy)).grid, 'square');
+});
+
+test('maps using removed icons still decode and render with a fallback icon', async () => {
+  const { getRpgIcon, RPG_ICONS } = await import('../src/icons/rpgIcons.js');
+  const map = createBlankMap('parchment');
+  map.elements.push({ id: 'i1', type: 'icon', icon: 'castle', x: 0, y: 0, size: 40, color: 'ink', label: 'Old', note: '', session: '' });
+  const restored = decodeMapSeed(encodeMapSeed(map));
+  assert.equal(restored.elements[0].label, 'Old');
+  assert.equal(getRpgIcon('castle'), RPG_ICONS[0]);
+});
